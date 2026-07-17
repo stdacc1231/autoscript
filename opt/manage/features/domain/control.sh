@@ -2,30 +2,30 @@
 # shellcheck shell=bash
 
 domain_menu_v2() {
-  ui_menu_screen_begin "8) Domain Control > Set Domain" "Konfigurasi Domain TLS"
-  echo -e "${UI_MUTED}Pilih metode domain untuk proses set domain.${UI_RESET}"
-  echo -e "  ${UI_ACCENT}1)${UI_RESET} Input domain manual"
-  echo -e "  ${UI_ACCENT}2)${UI_RESET} Gunakan domain yang disediakan"
-  echo -e "  ${UI_ACCENT}0)${UI_RESET} Kembali"
+  ui_menu_screen_begin "8) Domain Control > Set Domain" "Domain Configuration"
+  echo -e "${UI_MUTED}Select the certificate domain type.${UI_RESET}"
+  echo -e "  ${UI_ACCENT}1)${UI_RESET} Standard Domain"
+  echo -e "  ${UI_ACCENT}2)${UI_RESET} Wildcard Domain"
+  echo -e "  ${UI_ACCENT}0)${UI_RESET} Back"
   hr
 
   local choice=""
   while true; do
-    if ! read -r -p "Pilih opsi (1-2/0/kembali): " choice; then
+    if ! read -r -p "Select domain type (1-2/0/back): " choice; then
       echo
       return 2
     fi
     case "$choice" in
       1|2) break ;;
-      0|kembali|k|back|b) return 2 ;;
-      *) echo "Pilihan tidak valid." ;;
+      0|back|b) return 2 ;;
+      *) echo "Invalid selection." ;;
     esac
   done
 
   if [[ "$choice" == "1" ]]; then
     local re='^([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,}$'
     while true; do
-      if ! read -r -p "Masukkan domain (atau kembali): " DOMAIN; then
+      if ! read -r -p "Enter domain (or back): " DOMAIN; then
         echo
         return 2
       fi
@@ -35,18 +35,18 @@ domain_menu_v2() {
       DOMAIN="${DOMAIN,,}"
 
       [[ -n "${DOMAIN:-}" ]] || {
-        echo "Domain tidak boleh kosong."
+        echo "Domain cannot be empty."
         continue
       }
 
       if [[ "$DOMAIN" =~ $re ]]; then
-        log "Domain valid: $DOMAIN"
+        log "Valid standard domain: $DOMAIN"
         ACME_CERT_MODE="standalone"
         ACME_ROOT_DOMAIN=""
         CF_ZONE_ID=""
         break
       else
-        echo "Domain tidak valid. Coba lagi."
+        echo "Invalid domain. Please try again."
       fi
     done
     return 0

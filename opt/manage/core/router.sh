@@ -53,9 +53,6 @@ manage_router_dispatch() {
     telegram-bot)
       run_action "Telegram Bot" install_telegram_bot_menu "$@"
       ;;
-    license-guard)
-      run_action "License Guard" autoscript_license_status_menu "$@"
-      ;;
     uninstall)
       autoscript_uninstall_menu "$@"
       ;;

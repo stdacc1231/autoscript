@@ -1,3 +1,3 @@
-module github.com/superdecrypt-dev/autoscript/opt/adblock/go
+module github.com/grvpn/grvpn/opt/adblock/go
 
 go 1.22

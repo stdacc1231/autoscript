@@ -36,26 +36,6 @@ telegram_bootstrap_path_trusted() {
   return 0
 }
 
-TELEGRAM_LICENSE_ENV_FILE=""
-for TELEGRAM_LICENSE_ENV_CANDIDATE in \
-  "${SCRIPT_DIR}/opt/setup/core/env.sh" \
-  "/opt/setup/core/env.sh" \
-  "/usr/local/lib/autoscript-setup/opt/setup/core/env.sh"
-do
-  if [[ -f "${TELEGRAM_LICENSE_ENV_CANDIDATE}" ]]; then
-    TELEGRAM_LICENSE_ENV_FILE="${TELEGRAM_LICENSE_ENV_CANDIDATE}"
-    break
-  fi
-done
-if [[ -n "${TELEGRAM_LICENSE_ENV_FILE}" ]]; then
-  if ! telegram_bootstrap_path_trusted "${TELEGRAM_LICENSE_ENV_FILE}"; then
-    echo "[ERROR] env.sh lisensi tidak trusted: ${TELEGRAM_LICENSE_ENV_FILE}" >&2
-    exit 1
-  fi
-  # shellcheck disable=SC1090
-  . "${TELEGRAM_LICENSE_ENV_FILE}"
-fi
-
 if [[ -t 1 ]]; then
   UI_RESET='\033[0m'
   UI_BOLD='\033[1m'
@@ -119,11 +99,7 @@ BACKEND_SERVICE="bot-telegram-backend"
 GATEWAY_SERVICE="bot-telegram-gateway"
 MONITOR_SERVICE="bot-telegram-monitor"
 
-SRC_OWNER="${BOT_SOURCE_OWNER:-superdecrypt-dev}"
-SRC_REPO="${BOT_SOURCE_REPO:-autoscript}"
-SRC_REF="${BOT_SOURCE_REF:-main}"
-SRC_ARCHIVE_DEFAULT_URL="https://github.com/${SRC_OWNER}/${SRC_REPO}/raw/${SRC_REF}/bot_telegram.zip"
-SRC_ARCHIVE_URL="${BOT_SOURCE_ARCHIVE_URL:-${SRC_ARCHIVE_DEFAULT_URL}}"
+SRC_ARCHIVE_URL="${BOT_SOURCE_ARCHIVE_URL:-}"
 SRC_LOCAL_DIR="${BOT_SOURCE_LOCAL_DIR:-}"
 BOT_DIR_MARKER=".bot-telegram-owned"
 
@@ -147,92 +123,6 @@ warn() { echo -e "${UI_WARN}[WARN]${UI_RESET} $*" >&2; }
 die() { echo -e "${UI_ERR}[ERROR]${UI_RESET} $*" >&2; exit 1; }
 BACK_INPUT_SENTINEL="__BACK__$(date +%s%N)_${RANDOM}_${RANDOM}__"
 CONFIGURE_ENV_CANCELLED=0
-
-telegram_license_guard_bin_path() {
-  printf '%s\n' "/usr/local/bin/autoscript-license-check"
-}
-
-telegram_license_trusted_default_api_url() {
-  printf '%s\n' "https://autoscript-license.minidecrypt.workers.dev/api/v1/license/check"
-}
-
-telegram_license_config_file_path() {
-  printf '%s\n' "/etc/autoscript/license/config.env"
-}
-
-telegram_license_config_get() {
-  local key="$1"
-  local env_file=""
-  env_file="$(telegram_license_config_file_path)"
-  [[ -r "${env_file}" ]] || return 1
-  awk -F= -v key="${key}" '
-    $1 == key {
-      sub(/^[[:space:]]+/, "", $2)
-      sub(/[[:space:]]+$/, "", $2)
-      print $2
-      exit
-    }
-  ' "${env_file}"
-}
-
-telegram_license_guard_api_url() {
-  local trusted_default=""
-  trusted_default="$(telegram_license_trusted_default_api_url)"
-  printf '%s\n' "${trusted_default}"
-}
-
-telegram_license_guard_enabled() {
-  local api_url=""
-  local env_file=""
-  local license_bin=""
-  local license_service="${AUTOSCRIPT_LICENSE_SERVICE:-autoscript-license-enforcer.service}"
-  local license_timer="${AUTOSCRIPT_LICENSE_TIMER:-autoscript-license-enforcer.timer}"
-
-  env_file="$(telegram_license_config_file_path)"
-  license_bin="$(telegram_license_guard_bin_path)"
-  api_url="$(telegram_license_guard_api_url)"
-  if [[ -n "${api_url}" ]]; then
-    return 0
-  fi
-  [[ -e "${env_file}" || -x "${license_bin}" || -e "/etc/systemd/system/${license_service}" || -e "/etc/systemd/system/${license_timer}" ]]
-}
-
-telegram_license_guard_preflight() {
-  local action="${1:-menu}"
-  local license_bin=""
-  local api_url=""
-  local config_file=""
-  local default_api_url=""
-  local license_output=""
-  local license_reason=""
-
-  if ! telegram_license_guard_enabled; then
-    return 0
-  fi
-
-  license_bin="$(telegram_license_guard_bin_path)"
-  api_url="$(telegram_license_guard_api_url)"
-  config_file="$(telegram_license_config_file_path)"
-  default_api_url="$(telegram_license_trusted_default_api_url)"
-  if [[ ! -x "${license_bin}" ]]; then
-    die "Binary license guard tidak ditemukan: ${license_bin}"
-  fi
-  if ! telegram_bootstrap_path_trusted "${license_bin}"; then
-    die "Binary license guard tidak trusted: ${license_bin}"
-  fi
-  if ! license_output="$(
-    AUTOSCRIPT_LICENSE_DEFAULT_API_URL="${default_api_url}" \
-      AUTOSCRIPT_LICENSE_API_URL="${api_url}" \
-      AUTOSCRIPT_LICENSE_CONFIG_FILE="${config_file}" \
-      "${license_bin}" check --stage manage --allow-disabled=false 2>&1
-  )"; then
-    license_reason="${license_output##*$'\n'}"
-    if [[ -n "${license_reason}" ]]; then
-      die "Akses ${action} ditolak oleh license guard. ${license_reason}"
-    fi
-    die "Akses ${action} ditolak oleh license guard."
-  fi
-}
 
 hr() {
   local w="${COLUMNS:-80}"
@@ -1104,6 +994,7 @@ deploy_or_update_files() {
     src_dir="${local_source_dir}"
     validate_source_tree "${src_dir}"
   else
+    [[ -n "${SRC_ARCHIVE_URL}" ]] || die "No GR VPN bot source is configured. Set BOT_SOURCE_ARCHIVE_URL or BOT_SOURCE_LOCAL_DIR."
     tmp="$(mktemp -d /tmp/bot-telegram-src.XXXXXX)"
   archive_url_no_query="${SRC_ARCHIVE_URL%%\?*}"
   archive_ext="tar.gz"
@@ -1544,7 +1435,6 @@ main() {
       ;;
   esac
   need_root
-  telegram_license_guard_preflight "${cmd}"
   case "${cmd}" in
     menu) menu_loop ;;
     quick-setup) quick_setup_all_in_one ;;

@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"testing"
 
-	edgeruntime "github.com/superdecrypt-dev/autoscript/opt/edge/go/internal/runtime"
+	edgeruntime "github.com/grvpn/grvpn/opt/edge/go/internal/runtime"
 )
 
 func TestServerMarksMetricsInactiveOnUnexpectedServeError(t *testing.T) {

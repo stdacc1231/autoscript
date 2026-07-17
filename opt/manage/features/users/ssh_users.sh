@@ -3,7 +3,7 @@
 
 ssh_username_valid() {
   local username="${1:-}"
-  [[ "${username}" =~ ^[a-z_][a-z0-9_-]{1,31}$ ]]
+  [[ "${username}" =~ ^grvpn_[a-z0-9_-]{1,25}$ ]]
 }
 
 ssh_username_duplicate_reason() {
@@ -230,25 +230,11 @@ portal_token_valid() {
 }
 
 sshws_path_from_token() {
-  local token="${1:-}"
-  if ! sshws_token_valid "${token}"; then
-    return 1
-  fi
-  local prefix
-  prefix="$(sshws_path_prefix)"
-  if [[ -n "${prefix}" ]]; then
-    printf '%s/%s\n' "${prefix}" "${token}"
-  else
-    printf '/%s\n' "${token}"
-  fi
+  printf '/\n'
 }
 
 sshws_alt_path_from_token() {
-  local token="${1:-}"
-  if ! sshws_token_valid "${token}"; then
-    return 1
-  fi
-  printf '/bebas/%s/bebas\n' "${token,,}"
+  printf '/\n'
 }
 
 ssh_user_state_token_get() {
@@ -1260,8 +1246,8 @@ ssh_account_info_write() {
   ssh_state_dirs_prepare
   password_out="${password_raw:-"-"}"
 
-  local acc_file domain ip geo_ip isp country quota_limit_disp expired_disp valid_until created_disp ip_disp speed_disp sshws_path sshws_alt_path sshws_main_disp sshws_ports_disp ssh_direct_ports_disp ssh_ssl_tls_ports_disp ssh_alt_tls_ports_disp ssh_alt_http_ports_disp badvpn_port_disp geo portal_ssh_link
-  local running_label_width running_ssh_ws_path running_ssh_ws_alt running_ssh_ws_port running_ssh_direct running_ssh_ssl_tls running_ssh_alt_tls running_ssh_alt_http running_badvpn
+  local acc_file domain ip geo_ip isp country quota_limit_disp expired_disp valid_until created_disp ip_disp speed_disp sshws_path sshws_main_disp sshws_ports_disp ssh_direct_ports_disp ssh_ssl_tls_ports_disp ssh_alt_tls_ports_disp ssh_alt_http_ports_disp badvpn_port_disp geo portal_ssh_link
+  local running_label_width running_ssh_ws_path running_ssh_ws_port running_ssh_direct running_ssh_ssl_tls running_ssh_alt_tls running_ssh_alt_http running_badvpn
   local -a account_info_labels
   acc_file="$(ssh_account_info_file "${username}")"
   [[ -n "${output_file_override}" ]] && acc_file="${output_file_override}"
@@ -1363,15 +1349,10 @@ PY
   if sshws_token_valid "${sshws_token}"; then
     sshws_token="${sshws_token,,}"
     sshws_path="$(sshws_path_from_token "${sshws_token}")"
-    sshws_alt_path="$(sshws_alt_path_from_token "${sshws_token}" 2>/dev/null || true)"
     sshws_main_disp="${sshws_path}"
   else
     sshws_path="-"
-    sshws_alt_path="-"
     sshws_main_disp="-"
-  fi
-  if [[ "${sshws_alt_path}" == /bebas/*/bebas ]]; then
-    sshws_alt_path="/<bebas>/${sshws_token}/<bebas>"
   fi
   portal_ssh_link="$(ssh_account_portal_link "${username}")"
   [[ -n "${portal_ssh_link}" ]] || portal_ssh_link="-"
@@ -1383,7 +1364,6 @@ PY
   badvpn_port_disp="$(badvpn_public_port_label)"
   account_info_labels=(
     "SSH WS Path"
-    "SSH WS Path Alt"
     "SSH WS Port"
     "SSH Direct Port"
     "SSH SSL/TLS Port"
@@ -1398,7 +1378,6 @@ PY
     (( ${#label} > running_label_width )) && running_label_width=${#label}
   done
   printf -v running_ssh_ws_path '%-*s : %s' "${running_label_width}" "SSH WS Path" "${sshws_main_disp}"
-  printf -v running_ssh_ws_alt '%-*s : %s' "${running_label_width}" "SSH WS Path Alt" "${sshws_alt_path}"
   printf -v running_ssh_ws_port '%-*s : %s' "${running_label_width}" "SSH WS Port" "${sshws_ports_disp}"
   printf -v running_ssh_direct '%-*s : %s' "${running_label_width}" "SSH Direct Port" "${ssh_direct_ports_disp}"
   printf -v running_ssh_ssl_tls '%-*s : %s' "${running_label_width}" "SSH SSL/TLS Port" "${ssh_ssl_tls_ports_disp}"
@@ -1428,7 +1407,6 @@ Speed Limit : ${speed_disp}
 
 === SSH ===
 ${running_ssh_ws_path}
-${running_ssh_ws_alt}
 ${running_ssh_ws_port}
 ${running_ssh_direct}
 ${running_ssh_ssl_tls}
@@ -3506,211 +3484,54 @@ ssh_reset_password_apply_locked() {
 }
 
 ssh_add_user_menu() {
-  local username qf acc_file header_page=0
-  while true; do
-    title
-  echo "2) SSH Users > Add User"
-    hr
-    ssh_add_user_header_render header_page
-    hr
-
-    if ! read -r -p "Username SSH (atau next/previous/kembali): " username; then
-      echo
-      return 0
-    fi
-    if is_back_choice "${username}"; then
-      return 0
-    fi
-    case "${username,,}" in
-      next|n)
-        header_page=$((header_page + 1))
-        continue
-        ;;
-      previous|prev|p)
-        header_page=$((header_page - 1))
-        continue
-        ;;
-    esac
-    username="${username,,}"
-    break
-  done
-
+  local username password qf acc_file
+  title
+  echo "SSH Accounts > Create Account"
+  hr
+  if ! read -r -p "Username (grvpn_username, or back): " username; then
+    echo
+    return 0
+  fi
+  if is_back_choice "${username}"; then
+    return 0
+  fi
+  username="${username,,}"
   if ! ssh_username_valid "${username}"; then
-    warn "Username tidak valid. Gunakan format Linux user (huruf kecil/angka/_/-)."
+    warn "Username must use the grvpn_username format (lowercase letters, numbers, _ or -)."
     pause
     return 0
   fi
-  local dup_reason=""
-  if dup_reason="$(ssh_username_duplicate_reason "${username}")"; then
-    warn "${dup_reason}"
+  local duplicate_reason=""
+  if duplicate_reason="$(ssh_username_duplicate_reason "${username}")"; then
+    warn "${duplicate_reason}"
     pause
     return 0
   fi
-  qf="$(ssh_user_state_file "${username}")"
-  acc_file="$(ssh_account_info_file "${username}")"
-
-  local password=""
   if ! ssh_read_password_confirm password; then
     pause
     return 0
   fi
   if [[ "${username,,}" == "${password,,}" ]]; then
-    warn "Password SSH tidak boleh sama dengan username."
+    warn "The password must not match the username."
     pause
     return 0
   fi
 
-  local active_days
-  if ! read -r -p "Masa aktif (hari) (atau kembali): " active_days; then
-    echo
-    return 0
-  fi
-  if is_back_choice "${active_days}"; then
-    return 0
-  fi
-  if [[ -z "${active_days}" || ! "${active_days}" =~ ^[0-9]+$ || "${active_days}" -le 0 ]]; then
-    warn "Masa aktif harus angka hari > 0."
-    pause
-    return 0
-  fi
-
-  local quota_input quota_gb quota_bytes
-  if ! read -r -p "Quota (GB) (atau kembali): " quota_input; then
-    echo
-    return 0
-  fi
-  if is_back_choice "${quota_input}"; then
-    return 0
-  fi
-  quota_gb="$(normalize_gb_input "${quota_input}")"
-  if [[ -z "${quota_gb}" ]]; then
-    warn "Format quota tidak valid. Contoh: 5 atau 5GB."
-    pause
-    return 0
-  fi
-  quota_bytes="$(bytes_from_gb "${quota_gb}")"
-
-  local ip_toggle ip_enabled="false" ip_limit="0"
-  echo "Limit IP? (on/off)"
-  if ! read_required_on_off ip_toggle "IP Limit (on/off) (atau kembali): "; then
-    return 0
-  fi
-  case "${ip_toggle}" in
-    on)
-      ip_enabled="true"
-      if ! read -r -p "Limit IP (angka) (atau kembali): " ip_limit; then
-        echo
-        return 0
-      fi
-      if is_back_word_choice "${ip_limit}"; then
-        return 0
-      fi
-      if [[ -z "${ip_limit}" || ! "${ip_limit}" =~ ^[0-9]+$ || "${ip_limit}" -le 0 ]]; then
-        warn "Limit IP harus angka > 0."
-        pause
-        return 0
-      fi
-      ;;
-    off) ip_enabled="false" ; ip_limit="0" ;;
-    *)
-      warn "Pilihan Limit IP harus on/off."
-      pause
-      return 0
-      ;;
-  esac
-
-  local speed_toggle speed_enabled="false" speed_down="0" speed_up="0"
-  echo "Limit speed per user? (on/off)"
-  if ! read_required_on_off speed_toggle "Speed Limit (on/off) (atau kembali): "; then
-    return 0
-  fi
-  case "${speed_toggle}" in
-    on)
-      speed_enabled="true"
-      if ! read -r -p "Speed Download Mbps (contoh: 20 atau 20mbit) (atau kembali): " speed_down; then
-        echo
-        return 0
-      fi
-      if is_back_word_choice "${speed_down}"; then
-        return 0
-      fi
-      speed_down="$(normalize_speed_mbit_input "${speed_down}")"
-      if [[ -z "${speed_down}" ]] || ! speed_mbit_is_positive "${speed_down}"; then
-        warn "Speed download tidak valid. Gunakan angka > 0."
-        pause
-        return 0
-      fi
-
-      if ! read -r -p "Speed Upload Mbps (contoh: 10 atau 10mbit) (atau kembali): " speed_up; then
-        echo
-        return 0
-      fi
-      if is_back_word_choice "${speed_up}"; then
-        return 0
-      fi
-      speed_up="$(normalize_speed_mbit_input "${speed_up}")"
-      if [[ -z "${speed_up}" ]] || ! speed_mbit_is_positive "${speed_up}"; then
-        warn "Speed upload tidak valid. Gunakan angka > 0."
-        pause
-        return 0
-      fi
-      ;;
-    off)
-      speed_enabled="false"
-      speed_down="0"
-      speed_up="0"
-      ;;
-    *)
-      warn "Pilihan speed limit harus on/off."
-      pause
-      return 0
-      ;;
-  esac
-
-  local expired_at created_at
-  expired_at="$(date -d "+${active_days} days" '+%Y-%m-%d' 2>/dev/null || true)"
-  if [[ -z "${expired_at}" ]]; then
-    warn "Gagal menghitung tanggal expiry SSH."
-    pause
-    return 1
-  fi
+  qf="$(ssh_user_state_file "${username}")"
+  acc_file="$(ssh_account_info_file "${username}")"
+  local created_at expired_at quota_bytes
   created_at="$(date '+%Y-%m-%d')"
+  expired_at="$(date -d "+${GRVPN_DEFAULT_ACCOUNT_DAYS:-30} days" '+%Y-%m-%d' 2>/dev/null || true)"
+  [[ -n "${expired_at}" ]] || { warn "Unable to calculate the account expiry date."; return 1; }
+  quota_bytes="0"
 
-  hr
-  echo "Ringkasan:"
-  echo "  Username : ${username}"
-  echo "  Expired  : ${active_days} hari (sampai ${expired_at})"
-  echo "  Quota    : ${quota_gb} GB"
-  echo "  IP Limit : ${ip_enabled} $( [[ "${ip_enabled}" == "true" ]] && echo "(${ip_limit})" )"
-  if [[ "${speed_enabled}" == "true" ]]; then
-    echo "  Speed    : true (DOWN ${speed_down} Mbps | UP ${speed_up} Mbps)"
-  else
-    echo "  Speed    : false"
-  fi
-  hr
-  local create_confirm_rc=0
-  if confirm_yn_or_back "Buat akun SSH ini sekarang?"; then
-    :
-  else
-    create_confirm_rc=$?
-    if (( create_confirm_rc == 2 )); then
-      warn "Pembuatan akun SSH dibatalkan (kembali)."
-      pause
-      return 0
-    fi
-    warn "Pembuatan akun SSH dibatalkan."
-    pause
-    return 0
-  fi
-
-  if user_data_mutation_run_locked ssh_add_user_apply_locked "${username}" "${qf}" "${acc_file}" "${password}" "${expired_at}" "${created_at}" "${quota_bytes}" "${ip_enabled}" "${ip_limit}" "${speed_enabled}" "${speed_down}" "${speed_up}"; then
+  if user_data_mutation_run_locked ssh_add_user_apply_locked "${username}" "${qf}" "${acc_file}" "${password}" "${expired_at}" "${created_at}" "${quota_bytes}" "false" "0" "false" "0" "0"; then
     password=""
     return 0
   fi
   password=""
   return 1
 }
-
 ssh_delete_user_menu() {
   title
   echo "2) SSH Users > Delete User"

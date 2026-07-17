@@ -17,15 +17,15 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/superdecrypt-dev/autoscript/opt/edge/go/internal/abuse"
-	"github.com/superdecrypt-dev/autoscript/opt/edge/go/internal/accounting"
-	"github.com/superdecrypt-dev/autoscript/opt/edge/go/internal/detect"
-	"github.com/superdecrypt-dev/autoscript/opt/edge/go/internal/ingress"
-	"github.com/superdecrypt-dev/autoscript/opt/edge/go/internal/observability"
-	"github.com/superdecrypt-dev/autoscript/opt/edge/go/internal/proxy"
-	"github.com/superdecrypt-dev/autoscript/opt/edge/go/internal/routing"
-	"github.com/superdecrypt-dev/autoscript/opt/edge/go/internal/runtime"
-	"github.com/superdecrypt-dev/autoscript/opt/edge/go/internal/tlsmux"
+	"github.com/grvpn/grvpn/opt/edge/go/internal/abuse"
+	"github.com/grvpn/grvpn/opt/edge/go/internal/accounting"
+	"github.com/grvpn/grvpn/opt/edge/go/internal/detect"
+	"github.com/grvpn/grvpn/opt/edge/go/internal/ingress"
+	"github.com/grvpn/grvpn/opt/edge/go/internal/observability"
+	"github.com/grvpn/grvpn/opt/edge/go/internal/proxy"
+	"github.com/grvpn/grvpn/opt/edge/go/internal/routing"
+	"github.com/grvpn/grvpn/opt/edge/go/internal/runtime"
+	"github.com/grvpn/grvpn/opt/edge/go/internal/tlsmux"
 )
 
 type flagOverrides struct {

@@ -94,14 +94,7 @@ from .render import (
     menu_text,
     sanitize_download_attachment,
 )
-from .auth import (
-    AUTOSCRIPT_LICENSE_BIN,
-    AUTOSCRIPT_LICENSE_PORTAL_URL,
-    check_runtime_license_blocking_message,
-    check_runtime_license_blocking_message_sync,
-    is_authorized as _auth_is_authorized,
-    license_block_message,
-)
+from .auth import is_authorized as _auth_is_authorized
 
 
 LOGGER = logging.getLogger("bot-telegram-gateway")
@@ -217,17 +210,6 @@ def _get_runtime(context: ContextTypes.DEFAULT_TYPE) -> Runtime:
         raise RuntimeError("Runtime belum terinisialisasi.")
     return runtime
 
-
-def _license_block_message(raw_output: str) -> str:
-    return license_block_message(raw_output)
-
-
-def _check_runtime_license_blocking_message_sync() -> str:
-    return check_runtime_license_blocking_message_sync()
-
-
-async def _check_runtime_license_blocking_message() -> str:
-    return await check_runtime_license_blocking_message()
 
 
 def _main_menu_message(runtime: Runtime) -> str:
@@ -1631,10 +1613,6 @@ async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if not ok:
         await update.effective_message.reply_text(reason)
         return
-    license_block = await _check_runtime_license_blocking_message()
-    if license_block:
-        await update.effective_message.reply_text(license_block)
-        return
 
     await update.effective_message.reply_text(
         "Selamat datang. Gunakan /menu untuk membuka kontrol server.",
@@ -1726,10 +1704,6 @@ async def cmd_menu(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     ok, reason = _is_authorized(runtime, update)
     if not ok:
         await update.effective_message.reply_text(reason)
-        return
-    license_block = await _check_runtime_license_blocking_message()
-    if license_block:
-        await update.effective_message.reply_text(license_block)
         return
 
     _clear_pending(context)
@@ -2076,10 +2050,6 @@ async def on_text_input(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
     ok, reason = _is_authorized(runtime, update)
     if not ok:
         await update.effective_message.reply_text(reason)
-        return
-    license_block = await _check_runtime_license_blocking_message()
-    if license_block:
-        await update.effective_message.reply_text(license_block)
         return
 
     pending_upload, pending_upload_err = _get_pending_state(

@@ -4570,10 +4570,10 @@ user_add_menu() {
   ensure_account_quota_dirs
   need_python3
 
-  echo "Pilih protocol:"
+  echo "Select protocol:"
   proto_list_menu_print
   hr
-  if ! read -r -p "Protocol (1-3/kembali): " p; then
+  if ! read -r -p "Protocol (1-3/back): " p; then
     echo
     return 0
   fi
@@ -4582,7 +4582,7 @@ user_add_menu() {
   fi
   proto="$(proto_menu_pick_to_value "${p}")"
   if [[ -z "${proto}" ]]; then
-    warn "Protocol tidak valid"
+    warn "Invalid protocol"
     pause
     return 0
   fi
@@ -4634,7 +4634,7 @@ user_add_menu() {
   echo "Protocol : ${proto}"
   hr
 
-  if ! read -r -p "Username (atau kembali): " username; then
+  if ! read -r -p "Username (grvpn_username, or back): " username; then
     echo
     return 0
   fi
@@ -4647,8 +4647,9 @@ user_add_menu() {
     return 0
   fi
 
-  if ! validate_username "${username}"; then
-    warn "Username tidak valid. Gunakan: A-Z a-z 0-9 . _ - (tanpa spasi, tanpa '/', tanpa '..', tanpa '@')."
+  username="${username,,}"
+  if [[ ! "${username}" =~ ^grvpn_[a-z0-9_-]{1,25}$ ]]; then
+    warn "Username must use the grvpn_username format (lowercase letters, numbers, _ or -)."
     pause
     return 0
   fi
@@ -4667,132 +4668,27 @@ user_add_menu() {
     return 0
   fi
 
-  if ! read -r -p "Masa aktif (hari) (atau kembali): " days; then
-    echo
-    return 0
-  fi
-  if is_back_word_choice "${days}"; then
-    return 0
-  fi
-  if [[ -z "${days}" || ! "${days}" =~ ^[0-9]+$ || "${days}" -le 0 ]]; then
-    warn "Masa aktif harus angka hari > 0"
-    pause
-    return 0
-  fi
-
-  if ! read -r -p "Quota (GB) (atau kembali): " quota_gb; then
-    echo
-    return 0
-  fi
-  if is_back_choice "${quota_gb}"; then
-    return 0
-  fi
-  if [[ -z "${quota_gb}" ]]; then
-    warn "Quota kosong"
-    pause
-    return 0
-  fi
-  local quota_gb_num quota_bytes
-  quota_gb_num="$(normalize_gb_input "${quota_gb}")"
-  if [[ -z "${quota_gb_num}" ]]; then
-    warn "Format quota tidak valid. Contoh: 10 atau 10GB"
-    pause
-    return 0
-  fi
-  quota_gb="${quota_gb_num}"
-  quota_bytes="$(bytes_from_gb "${quota_gb_num}")"
-
-  local ip_toggle=""
-  echo "Limit IP? (on/off)"
-  if ! read_required_on_off ip_toggle "IP Limit (on/off) (atau kembali): "; then
-    return 0
-  fi
+  # Standard GR VPN accounts use an unlimited policy. Account lifetime remains
+  # deterministic for cleanup compatibility and can be adjusted by an operator later.
+  local days="${GRVPN_DEFAULT_ACCOUNT_DAYS:-30}"
+  local quota_gb="0"
+  local quota_bytes="0"
   local ip_enabled="false"
   local ip_limit="0"
-  if [[ "${ip_toggle}" == "on" ]]; then
-    ip_enabled="true"
-    if ! read -r -p "Limit IP (angka) (atau kembali): " ip_limit; then
-      echo
-      return 0
-    fi
-    if is_back_word_choice "${ip_limit}"; then
-      return 0
-    fi
-    if [[ -z "${ip_limit}" || ! "${ip_limit}" =~ ^[0-9]+$ || "${ip_limit}" -le 0 ]]; then
-      warn "Limit IP harus angka > 0"
-      pause
-      return 0
-    fi
-  fi
-
-  local speed_toggle=""
-  echo "Limit speed per user? (on/off)"
-  if ! read_required_on_off speed_toggle "Speed Limit (on/off) (atau kembali): "; then
-    return 0
-  fi
   local speed_enabled="false"
   local speed_down_mbit="0"
   local speed_up_mbit="0"
-  if [[ "${speed_toggle}" == "on" ]]; then
-    speed_enabled="true"
-
-    if ! read -r -p "Speed Download Mbps (contoh: 20 atau 20mbit) (atau kembali): " speed_down; then
-      echo
-      return 0
-    fi
-    if is_back_word_choice "${speed_down}"; then
-      return 0
-    fi
-    speed_down_mbit="$(normalize_speed_mbit_input "${speed_down}")"
-    if [[ -z "${speed_down_mbit}" ]] || ! speed_mbit_is_positive "${speed_down_mbit}"; then
-      warn "Speed download tidak valid. Gunakan angka > 0, contoh: 20 atau 20mbit"
-      pause
-      return 0
-    fi
-
-    if ! read -r -p "Speed Upload Mbps (contoh: 10 atau 10mbit) (atau kembali): " speed_up; then
-      echo
-      return 0
-    fi
-    if is_back_word_choice "${speed_up}"; then
-      return 0
-    fi
-    speed_up_mbit="$(normalize_speed_mbit_input "${speed_up}")"
-    if [[ -z "${speed_up_mbit}" ]] || ! speed_mbit_is_positive "${speed_up_mbit}"; then
-      warn "Speed upload tidak valid. Gunakan angka > 0, contoh: 10 atau 10mbit"
-      pause
-      return 0
-    fi
-  fi
 
   hr
-  echo "Ringkasan:"
-  echo "  Username : ${username}"
-  echo "  Protocol : ${proto}"
-  echo "  Email    : ${username}@${proto}"
-  echo "  Expired  : ${days} hari"
-  echo "  Quota    : ${quota_gb} GB"
-  echo "  IP Limit : ${ip_enabled} $( [[ "${ip_enabled}" == "true" ]] && echo "(${ip_limit})" )"
-  if [[ "${speed_enabled}" == "true" ]]; then
-    echo "  Speed    : true (DOWN ${speed_down_mbit} Mbps | UP ${speed_up_mbit} Mbps)"
-  else
-    echo "  Speed    : false"
-  fi
+  echo "Account summary"
+  echo "  Username   : ${username}"
+  echo "  Protocol   : ${proto}"
+  echo "  Expiry     : ${days} days"
+  echo "  IP limit   : Unlimited"
+  echo "  Data limit : Unlimited"
+  echo "  Upload     : Unlimited"
+  echo "  Download   : Unlimited"
   hr
-  local create_confirm_rc=0
-  if confirm_yn_or_back "Buat user ini sekarang?"; then
-    :
-  else
-    create_confirm_rc=$?
-    if (( create_confirm_rc == 2 )); then
-      warn "Pembuatan user dibatalkan (kembali)."
-      pause
-      return 0
-    fi
-    warn "Pembuatan user dibatalkan."
-    pause
-    return 0
-  fi
 
   user_data_mutation_run_locked user_add_apply_locked "${proto}" "${username}" "${quota_bytes}" "${days}" "${ip_enabled}" "${ip_limit}" "${speed_enabled}" "${speed_down_mbit}" "${speed_up_mbit}"
 }
@@ -4808,10 +4704,10 @@ user_del_menu() {
   title
   echo "Xray Users > Delete User"
   hr
-  echo "Pilih protocol:"
+  echo "Select protocol:"
   proto_list_menu_print
   hr
-  if ! read -r -p "Protocol (1-3/kembali): " p; then
+  if ! read -r -p "Protocol (1-3/back): " p; then
     echo
     return 0
   fi
@@ -4821,7 +4717,7 @@ user_del_menu() {
   local proto
   proto="$(proto_menu_pick_to_value "${p}")"
   if [[ -z "${proto}" ]]; then
-    warn "Protocol tidak valid"
+    warn "Invalid protocol"
     pause
     return 0
   fi
@@ -5008,10 +4904,10 @@ user_extend_expiry_menu() {
     echo "  Username : ${username}"
     hr
   else
-    echo "Pilih protocol:"
+    echo "Select protocol:"
     proto_list_menu_print
     hr
-    if ! read -r -p "Protocol (1-3/kembali): " p; then
+    if ! read -r -p "Protocol (1-3/back): " p; then
       echo
       return 0
     fi
@@ -5020,7 +4916,7 @@ user_extend_expiry_menu() {
     fi
     proto="$(proto_menu_pick_to_value "${p}")"
     if [[ -z "${proto}" ]]; then
-      warn "Protocol tidak valid"
+      warn "Invalid protocol"
       pause
       return 0
     fi
@@ -5206,10 +5102,10 @@ user_reset_credential_menu() {
   title
   echo "Xray Users > Reset UUID/Password"
   hr
-  echo "Pilih protocol:"
+  echo "Select protocol:"
   proto_list_menu_print
   hr
-  if ! read -r -p "Protocol (1-3/kembali): " p; then
+  if ! read -r -p "Protocol (1-3/back): " p; then
     echo
     return 0
   fi
@@ -5219,7 +5115,7 @@ user_reset_credential_menu() {
   local proto
   proto="$(proto_menu_pick_to_value "${p}")"
   if [[ -z "${proto}" ]]; then
-    warn "Protocol tidak valid"
+    warn "Invalid protocol"
     pause
     return 0
   fi

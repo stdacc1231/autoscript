@@ -44,7 +44,6 @@ router_patterns=(
   'tools)'
   'backup|restore|backup-restore)'
   'telegram-bot)'
-  'license-guard)'
   'warn "Action manage tidak dikenal: ${action}"'
 )
 
@@ -57,7 +56,6 @@ done
 
 entrypoint_patterns=(
   'local action="${1:-}"'
-  'manage_license_guard_preflight "${action}"'
   'if [[ -n "${action}" ]]; then'
   'manage_router_dispatch "${action}" "${@:2}"'
 )

@@ -19,7 +19,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/superdecrypt-dev/autoscript/opt/edge/go/internal/wsproxy"
+	"github.com/grvpn/grvpn/opt/edge/go/internal/wsproxy"
 )
 
 const handshakeTimeoutDefault = 10 * time.Second

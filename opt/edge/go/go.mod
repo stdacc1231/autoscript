@@ -1,3 +1,3 @@
-module github.com/superdecrypt-dev/autoscript/opt/edge/go
+module github.com/grvpn/grvpn/opt/edge/go
 
 go 1.22
