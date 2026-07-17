@@ -73,42 +73,6 @@ install_telegram_bot_menu() {
   return 0
 }
 
-autoscript_license_status_menu() {
-  local license_bin="/usr/local/bin/autoscript-license-check"
-  local trusted_default_api_url="https://autoscript-license.minidecrypt.workers.dev/api/v1/license/check"
-  local config_file="/etc/autoscript/license/config.env"
-
-  ui_menu_screen_begin "13) Tools > License Guard"
-  if [[ ! -x "${license_bin}" ]]; then
-    warn "Binary license guard tidak ditemukan / tidak executable:"
-    echo "  ${license_bin}"
-    echo
-    echo "Hint: jalankan ulang run.sh atau setup.sh agar license guard ikut dipasang."
-    hr
-    pause
-    return 0
-  fi
-  if declare -F manage_bootstrap_path_trusted >/dev/null 2>&1 && ! manage_bootstrap_path_trusted "${license_bin}"; then
-    warn "Binary license guard tidak trusted:"
-    echo "  ${license_bin}"
-    echo
-    echo "Hint: pastikan owner root, bukan symlink, dan tidak writable oleh group/other."
-    hr
-    pause
-    return 0
-  fi
-
-  if ! AUTOSCRIPT_LICENSE_DEFAULT_API_URL="${trusted_default_api_url}" \
-    AUTOSCRIPT_LICENSE_API_URL="${trusted_default_api_url}" \
-    AUTOSCRIPT_LICENSE_CONFIG_FILE="${config_file}" \
-    "${license_bin}" status; then
-    warn "Gagal membaca status license guard."
-  fi
-  hr
-  pause
-  return 0
-}
-
 autoscript_uninstall_realpath() {
   local target="${1:-}"
   python3 - <<'PY' "${target}" 2>/dev/null || true
@@ -182,8 +146,6 @@ autoscript_uninstall_remove_unit_file() {
 autoscript_uninstall_managed_units() {
   cat <<'EOF'
 account-portal.service
-autoscript-license-enforcer.service
-autoscript-license-enforcer.timer
 badvpn-udpgw.service
 bot-telegram-backend.service
 bot-telegram-gateway.service
@@ -546,7 +508,6 @@ autoscript_full_hard_uninstall_apply() {
     "/usr/local/bin/manage"
     "/usr/local/bin/install-telegram-bot"
     "/usr/local/bin/backup-manage"
-    "/usr/local/bin/autoscript-license-check"
     "/usr/local/bin/adblock-sync"
     "/usr/local/bin/ssh-adblock-sync"
     "/usr/local/bin/ws-proxy"
@@ -576,7 +537,6 @@ autoscript_full_hard_uninstall_apply() {
     "/usr/local/bin/wireproxy"
     "/usr/local/bin/zivpn"
     "/etc/logrotate.d/xray-nginx"
-    "/var/lib/systemd/timers/stamp-autoscript-license-enforcer.timer"
     "/var/lib/systemd/timers/stamp-bot-telegram-monitor.timer"
     "/var/lib/systemd/timers/stamp-sshws-qac-enforcer.timer"
     "/var/lib/systemd/timers/stamp-xray-domain-guard.timer"
@@ -613,7 +573,6 @@ autoscript_full_hard_uninstall_apply() {
     "${SPEED_CONFIG_DIR:-/etc/xray-speed}"
     "${WORK_DIR:-/var/lib/xray-manage}"
     "${SPEED_STATE_DIR:-/var/lib/xray-speed}"
-    "${AUTOSCRIPT_LICENSE_STATE_DIR:-/var/lib/autoscript-license}"
     "${DOMAIN_GUARD_LOG_DIR:-/var/log/xray-domain-guard}"
     "/var/log/autoscript"
     "/var/log/xray"

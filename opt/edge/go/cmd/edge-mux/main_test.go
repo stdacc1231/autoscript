@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/superdecrypt-dev/autoscript/opt/edge/go/internal/detect"
-	"github.com/superdecrypt-dev/autoscript/opt/edge/go/internal/observability"
-	"github.com/superdecrypt-dev/autoscript/opt/edge/go/internal/runtime"
+	"github.com/grvpn/grvpn/opt/edge/go/internal/detect"
+	"github.com/grvpn/grvpn/opt/edge/go/internal/observability"
+	"github.com/grvpn/grvpn/opt/edge/go/internal/runtime"
 )
 
 func TestReportFatalErrorSendsOnlyFirstError(t *testing.T) {

@@ -43,7 +43,7 @@ MANAGE_ENV_FILE=""
 for MANAGE_ENV_CANDIDATE in \
   "${MANAGE_SCRIPT_DIR}/opt/setup/core/env.sh" \
   "/opt/setup/core/env.sh" \
-  "/usr/local/lib/autoscript-setup/opt/setup/core/env.sh"
+  "/usr/local/lib/grvpn-setup/opt/setup/core/env.sh"
 do
   if [[ -f "${MANAGE_ENV_CANDIDATE}" ]]; then
     MANAGE_ENV_FILE="${MANAGE_ENV_CANDIDATE}"
@@ -51,7 +51,7 @@ do
   fi
 done
 if [[ -z "${MANAGE_ENV_FILE}" ]]; then
-  echo "manage: env.sh tidak ditemukan; cari di source repo, /opt/setup, dan /usr/local/lib/autoscript-setup." >&2
+  echo "manage: env.sh tidak ditemukan; cari di source repo, /opt/setup, dan /usr/local/lib/grvpn-setup." >&2
   exit 1
 fi
 if ! manage_bootstrap_path_trusted "${MANAGE_ENV_FILE}"; then
@@ -111,16 +111,16 @@ DOMAIN_CONTROL_CF_SYNC_PENDING_LAST_ERROR=""
 # File lock bersama untuk sinkronisasi write ke routing config dengan daemon Python
 # (xray-quota, limit-ip, user-block). Semua pihak harus acquire lock ini sebelum
 # memodifikasi 30-routing.json untuk menghindari race condition last-write-wins.
-ROUTING_LOCK_FILE="/run/autoscript/locks/xray-routing.lock"
-DNS_LOCK_FILE="/run/autoscript/locks/xray-dns.lock"
-WARP_LOCK_FILE="/run/autoscript/locks/xray-warp.lock"
+ROUTING_LOCK_FILE="/run/grvpn/locks/xray-routing.lock"
+DNS_LOCK_FILE="/run/grvpn/locks/xray-dns.lock"
+WARP_LOCK_FILE="/run/grvpn/locks/xray-warp.lock"
 
 # Direktori laporan/export
 REPORT_DIR="/var/log/xray-manage"
 WARP_MODE_STATE_KEY="warp_mode"
 WARP_TIER_STATE_KEY="warp_tier_target"
 WARP_PLUS_LICENSE_STATE_KEY="warp_plus_license_key"
-WARP_ZEROTRUST_ROOT="${WARP_ZEROTRUST_ROOT:-/etc/autoscript/warp-zerotrust}"
+WARP_ZEROTRUST_ROOT="${WARP_ZEROTRUST_ROOT:-/etc/grvpn/warp-zerotrust}"
 WARP_ZEROTRUST_CONFIG_FILE="${WARP_ZEROTRUST_ROOT}/config.env"
 WARP_ZEROTRUST_MDM_FILE="${WARP_ZEROTRUST_MDM_FILE:-/var/lib/cloudflare-warp/mdm.xml}"
 WARP_ZEROTRUST_SERVICE="${WARP_ZEROTRUST_SERVICE:-warp-svc}"
@@ -136,7 +136,7 @@ SSHWS_QAC_ENFORCER_TIMER="sshws-qac-enforcer.timer"
 SSHWS_DROPBEAR_PORT="${SSHWS_DROPBEAR_PORT:-22022}"
 SSHWS_STUNNEL_PORT="${SSHWS_STUNNEL_PORT:-22443}"
 SSHWS_PROXY_PORT="${SSHWS_PROXY_PORT:-10015}"
-SSH_DNS_ADBLOCK_ROOT="${SSH_DNS_ADBLOCK_ROOT:-/etc/autoscript/ssh-adblock}"
+SSH_DNS_ADBLOCK_ROOT="${SSH_DNS_ADBLOCK_ROOT:-/etc/grvpn/ssh-adblock}"
 SSH_DNS_ADBLOCK_CONFIG_FILE="${SSH_DNS_ADBLOCK_ROOT}/config.env"
 SSH_DNS_ADBLOCK_BLOCKLIST_FILE="${SSH_DNS_ADBLOCK_ROOT}/blocked.domains"
 SSH_DNS_ADBLOCK_URLS_FILE="${SSH_DNS_ADBLOCK_ROOT}/source.urls"
@@ -145,9 +145,9 @@ SSH_DNS_ADBLOCK_DNSMASQ_CONF="${SSH_DNS_ADBLOCK_ROOT}/dnsmasq.conf"
 SSH_DNS_ADBLOCK_SERVICE="${SSH_DNS_ADBLOCK_SERVICE:-ssh-adblock-dns.service}"
 SSH_DNS_ADBLOCK_SYNC_SERVICE="${SSH_DNS_ADBLOCK_SYNC_SERVICE:-adblock-sync.service}"
 SSH_DNS_ADBLOCK_SYNC_BIN="${SSH_DNS_ADBLOCK_SYNC_BIN:-/usr/local/bin/adblock-sync}"
-SSH_NETWORK_ROOT="${SSH_NETWORK_ROOT:-/etc/autoscript/ssh-network}"
+SSH_NETWORK_ROOT="${SSH_NETWORK_ROOT:-/etc/grvpn/ssh-network}"
 SSH_NETWORK_CONFIG_FILE="${SSH_NETWORK_ROOT}/config.env"
-SSH_NETWORK_NFT_TABLE="${SSH_NETWORK_NFT_TABLE:-autoscript_ssh_network}"
+SSH_NETWORK_NFT_TABLE="${SSH_NETWORK_NFT_TABLE:-grvpn_ssh_network}"
 SSH_NETWORK_FWMARK="${SSH_NETWORK_FWMARK:-42042}"
 SSH_NETWORK_ROUTE_TABLE="${SSH_NETWORK_ROUTE_TABLE:-42042}"
 SSH_NETWORK_RULE_PREF="${SSH_NETWORK_RULE_PREF:-14200}"
@@ -155,7 +155,7 @@ SSH_NETWORK_WARP_BACKEND="${SSH_NETWORK_WARP_BACKEND:-auto}"
 SSH_NETWORK_WARP_INTERFACE="${SSH_NETWORK_WARP_INTERFACE:-warp-ssh0}"
 SSH_NETWORK_XRAY_REDIR_PORT="${SSH_NETWORK_XRAY_REDIR_PORT:-12345}"
 SSH_NETWORK_XRAY_REDIR_PORT_V6="${SSH_NETWORK_XRAY_REDIR_PORT_V6:-12346}"
-SSH_NETWORK_LOCK_FILE="${SSH_NETWORK_LOCK_FILE:-/run/autoscript/locks/ssh-network.lock}"
+SSH_NETWORK_LOCK_FILE="${SSH_NETWORK_LOCK_FILE:-/run/grvpn/locks/ssh-network.lock}"
 ADBLOCK_AUTO_UPDATE_SERVICE="${ADBLOCK_AUTO_UPDATE_SERVICE:-adblock-update.service}"
 ADBLOCK_AUTO_UPDATE_TIMER="${ADBLOCK_AUTO_UPDATE_TIMER:-adblock-update.timer}"
 # Nilai konstanta di atas dipakai lintas modul yang di-source dinamis dari /opt/manage.
@@ -189,8 +189,6 @@ MAIN_INFO_CACHE_IP="-"
 MAIN_INFO_CACHE_ISP="-"
 MAIN_INFO_CACHE_COUNTRY="-"
 MAIN_INFO_CACHE_DOMAIN="-"
-MAIN_INFO_CACHE_LICENSE_STATUS="-"
-MAIN_INFO_CACHE_LICENSE_DAYS="-"
 MAIN_INFO_CACHE_INVALIDATION_FILE="${WORK_DIR}/main-info.cache.invalidate"
 ACCOUNT_INFO_DOMAIN_SYNC_STATE_FILE="${WORK_DIR}/account-info-domain.state"
 ACCOUNT_INFO_DOMAIN_SYNC_CHECK_TTL=15
@@ -2013,113 +2011,6 @@ main_info_warp_status_get() {
   esac
 }
 
-main_info_license_state_status_get() {
-  python3 - "${AUTOSCRIPT_LICENSE_STATE_FILE}" <<'PY' 2>/dev/null || true
-import json, sys
-path = sys.argv[1]
-try:
-    with open(path, 'r', encoding='utf-8') as fh:
-        state = json.load(fh)
-except Exception:
-    print("-")
-    raise SystemExit(0)
-status = str(state.get("status") or "").strip().lower()
-if status in {"allowed", "cache-allow"}:
-    print("aktif")
-elif status:
-    print("nonaktif")
-else:
-    print("-")
-PY
-}
-
-main_info_license_status_url_get() {
-  local api_url=""
-  if declare -F manage_license_public_status_url >/dev/null 2>&1; then
-    manage_license_public_status_url
-    return 0
-  fi
-
-  api_url="${AUTOSCRIPT_LICENSE_API_URL:-${AUTOSCRIPT_LICENSE_DEFAULT_API_URL:-https://autoscript-license.minidecrypt.workers.dev/api/v1/license/check}}"
-  case "${api_url}" in
-    */api/v1/license/check)
-      printf '%s/api/public/license/status\n' "${api_url%/api/v1/license/check}"
-      return 0
-      ;;
-  esac
-  if [[ "${api_url}" =~ ^https?://[^/]+ ]]; then
-    printf '%s/api/public/license/status\n' "${BASH_REMATCH[0]}"
-    return 0
-  fi
-  printf '%s\n' "https://autoscript-license.minidecrypt.workers.dev/api/public/license/status"
-}
-
-main_info_license_summary_get() {
-  local ip="${1:-}"
-  local fallback_status="-"
-  local status_url=""
-  local summary=""
-
-  fallback_status="$(main_info_license_state_status_get)"
-  [[ -n "${fallback_status}" ]] || fallback_status="-"
-
-  if [[ -z "${ip}" || "${ip}" == "-" ]]; then
-    printf '%s|%s\n' "${fallback_status}" "-"
-    return 0
-  fi
-
-  status_url="$(main_info_license_status_url_get)"
-
-  summary="$(
-    python3 - "${status_url}" "${ip}" "${fallback_status}" <<'PY' 2>/dev/null || true
-import json, math, sys, urllib.request
-
-url, ip, fallback_status = sys.argv[1:4]
-payload = json.dumps({"ip": ip}).encode("utf-8")
-req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json", "User-Agent": "autoscript-manage/1.0"})
-
-status_text = fallback_status or "-"
-days_text = "-"
-
-try:
-    with urllib.request.urlopen(req, timeout=8) as resp:
-        data = json.loads(resp.read().decode("utf-8", "replace"))
-except Exception:
-    print(f"{status_text}|{days_text}")
-    raise SystemExit(0)
-
-remote_status = str(data.get("status") or "").strip().lower()
-days_remaining = data.get("days_remaining")
-
-if remote_status == "active":
-    status_text = "aktif"
-elif remote_status in {"expired", "revoked", "not_found"}:
-    status_text = "nonaktif"
-
-if isinstance(days_remaining, (int, float)):
-    days_value = int(math.ceil(float(days_remaining)))
-    if days_value < 0:
-        days_value = 0
-    if status_text == "aktif":
-        days_text = f"{days_value} Hari lagi"
-    else:
-        days_text = "Tidak aktif"
-
-if status_text == "nonaktif" and days_text == "-":
-    days_text = "Tidak aktif"
-
-print(f"{status_text}|{days_text}")
-PY
-  )"
-
-  if [[ -z "${summary}" ]]; then
-    printf '%s|%s\n' "${fallback_status}" "-"
-    return 0
-  fi
-
-  printf '%s\n' "${summary}"
-}
-
 account_count_by_proto() {
   # args: proto -> prints number of unique usernames from /opt/account/<proto>/*.txt
   local proto="$1"
@@ -2187,18 +2078,11 @@ main_info_cache_refresh() {
   MAIN_INFO_CACHE_IP="${ip}"
   MAIN_INFO_CACHE_ISP="${isp}"
   MAIN_INFO_CACHE_COUNTRY="${country}"
-  local license_summary license_status license_days
-  license_summary="$(main_info_license_summary_get "${ip}")"
-  IFS='|' read -r license_status license_days <<< "${license_summary}"
-  [[ -n "${license_status}" ]] || license_status="-"
-  [[ -n "${license_days}" ]] || license_days="-"
-  MAIN_INFO_CACHE_LICENSE_STATUS="${license_status}"
-  MAIN_INFO_CACHE_LICENSE_DAYS="${license_days}"
   MAIN_INFO_CACHE_TS="${now}"
 }
 
 main_menu_info_header_print() {
-  local os ram up ip isp country domain tls warp license_status license_days
+  local os ram up ip isp country domain tls warp
   local vless_count vmess_count trojan_count ssh_count
   local edge_icon nginx_icon xray_icon ssh_icon
   local info_label_width=20
@@ -2212,8 +2096,6 @@ main_menu_info_header_print() {
   isp="${MAIN_INFO_CACHE_ISP}"
   country="${MAIN_INFO_CACHE_COUNTRY}"
   domain="${MAIN_INFO_CACHE_DOMAIN}"
-  license_status="${MAIN_INFO_CACHE_LICENSE_STATUS}"
-  license_days="${MAIN_INFO_CACHE_LICENSE_DAYS}"
   tls="$(main_info_tls_expired_get)"
   warp="$(main_info_warp_status_get)"
   vless_count="$(account_count_by_proto "vless")"
@@ -2232,8 +2114,6 @@ main_menu_info_header_print() {
   printf "%-*s : %s\n" "${info_label_width}" "ISP" "${isp}"
   printf "%-*s : %s\n" "${info_label_width}" "Country" "${country}"
   printf "%-*s : %s\n" "${info_label_width}" "Domain" "${domain}"
-  printf "%-*s : %s\n" "${info_label_width}" "Status Lisensi" "${license_status}"
-  printf "%-*s : %s\n" "${info_label_width}" "Masa Aktif Lisensi" "${license_days}"
   printf "%-*s : %s\n" "${info_label_width}" "TLS Expired" "${tls}"
   printf "%-*s : %s\n" "${info_label_width}" "WARP Status" "${warp}"
   hr
@@ -2664,12 +2544,11 @@ ui_run_logged_command_with_spinner() {
 }
 
 title() {
-  if [[ -t 1 ]] && command -v clear >/dev/null 2>&1; then
-    clear || true
-  fi
-  echo -e "${UI_BOLD}${UI_ACCENT}Control Panel${UI_RESET}"
-  echo -e "${UI_MUTED}Host: $(hostname) | Script: ${0##*/}${UI_RESET}"
-  hr
+  clear
+  printf '%b\n' "${UI_ACCENT:-}╔════════════════════════════════════════════════════════════╗${UI_RESET:-}"
+  printf '%b\n' "${UI_ACCENT:-}║${UI_RESET:-}                     ${UI_BOLD:-}GR VPN CONTROL CENTER${UI_RESET:-}                      ${UI_ACCENT:-}║${UI_RESET:-}"
+  printf '%b\n' "${UI_ACCENT:-}╚════════════════════════════════════════════════════════════╝${UI_RESET:-}"
+  echo
 }
 
 # -------------------------
@@ -3954,7 +3833,6 @@ MANAGE_REQUIRED_MODULES=(
   "core/env.sh"
   "core/router.sh"
   "core/ui.sh"
-  "core/license.sh"
   "features/users.sh"
   "features/domain.sh"
   "features/maintenance.sh"
@@ -4032,7 +3910,7 @@ manage_modules_dir_ready() {
 }
 
 resolve_manage_modules_dir() {
-  local installed_modules="/usr/local/lib/autoscript-manage/opt/manage"
+  local installed_modules="/usr/local/lib/grvpn-manage/opt/manage"
   local local_modules="${MANAGE_SCRIPT_DIR}/opt/manage"
   if [[ "${MANAGE_SCRIPT_DIR}" != "/usr/local/bin" ]] && manage_modules_dir_ready "${local_modules}"; then
     printf '%s\n' "${local_modules}"
@@ -4046,8 +3924,8 @@ resolve_manage_modules_dir() {
     printf '%s\n' "${installed_modules}"
     return 0
   fi
-  if manage_modules_dir_ready "/opt/autoscript/opt/manage"; then
-    printf '%s\n' "/opt/autoscript/opt/manage"
+  if manage_modules_dir_ready "/opt/grvpn/opt/manage"; then
+    printf '%s\n' "/opt/grvpn/opt/manage"
     return 0
   fi
   if manage_modules_dir_ready "${local_modules}"; then
@@ -4063,7 +3941,7 @@ if [[ -n "${MANAGE_MODULES_DIR:-}" ]]; then
   fi
 else
   MANAGE_MODULES_DIR="$(resolve_manage_modules_dir)" \
-    || die "Direktori module manage tidak ditemukan atau tidak trusted (cek /opt/manage, /usr/local/lib/autoscript-manage/opt/manage, /opt/autoscript/opt/manage, atau ${MANAGE_SCRIPT_DIR}/opt/manage)."
+    || die "Direktori module manage tidak ditemukan atau tidak trusted (cek /opt/manage, /usr/local/lib/grvpn-manage/opt/manage, /opt/grvpn/opt/manage, atau ${MANAGE_SCRIPT_DIR}/opt/manage)."
 fi
 
 manage_source_relative() {

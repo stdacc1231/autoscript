@@ -18,27 +18,25 @@ tools_menu() {
   local -a items=(
     "1|Telegram Bot"
     "2|WARP Tier"
-    "3|License Guard"
-    "4|Backup/Restore"
-    "5|Uninstall"
+    "3|Backup & Restore"
+    "4|Uninstall"
     "0|Back"
   )
   while true; do
     ui_menu_screen_begin "13) Tools"
     ui_menu_render_options items 76
     hr
-    if ! read -r -p "Pilih: " c; then
+    if ! read -r -p "Select: " c; then
       echo
       break
     fi
     case "${c}" in
       1) run_action "Telegram Bot" install_telegram_bot_menu ;;
       2) tools_warp_tier_menu ;;
-      3|license|license-guard) run_action "License Guard" autoscript_license_status_menu ;;
-      4|backup|restore|backup-restore) run_action "Backup/Restore" backup_restore_menu ;;
-      5|uninstall) autoscript_uninstall_menu ;;
-      0|kembali|k|back|b) break ;;
-      *) warn "Pilihan tidak valid" ; sleep 1 ;;
+      3|backup|restore|backup-restore) run_action "Backup/Restore" backup_restore_menu ;;
+      4|uninstall) autoscript_uninstall_menu ;;
+      0|back|b) break ;;
+      *) warn "Invalid selection" ; sleep 1 ;;
     esac
   done
 }
@@ -59,39 +57,20 @@ main_menu_render_options() {
     "11|Maintenance"
     "12|Traffic"
     "13|Tools"
-    "0|Keluar"
+    "0|Exit"
   )
   ui_menu_render_two_columns_fixed items
-}
-
-main_menu_render_license_block_notice() {
-  local reason="${MANAGE_LICENSE_BLOCK_REASON:-Akses manage ditolak oleh license guard.}"
-  main_menu_center_line "License Info"
-  hr
-  echo "Lisensi VPS tidak aktif untuk membuka menu utama."
-  echo
-  echo -e "${reason}"
-  echo
-  echo "Perpanjang lisensi di: https://autoscript.license.dpdns.org"
 }
 
 main_menu() {
   while true; do
     title
     main_menu_info_header_print
-    if [[ "${MANAGE_LICENSE_BLOCKED:-0}" == "1" ]]; then
-      main_menu_render_license_block_notice
-      hr
-      if ! read -r -p "Tekan Enter untuk keluar... " c; then
-        echo
-      fi
-      exit 1
-    fi
     main_menu_center_line "Main Menu"
     hr
     main_menu_render_options
     hr
-    if ! read -r -p "Pilih: " c; then
+    if ! read -r -p "Select: " c; then
       echo
       exit 0
     fi
@@ -109,7 +88,7 @@ main_menu() {
       11|maintenance|maint) run_action "Maintenance" maintenance_menu ;;
       12|analytics|traffic) run_action "Traffic" traffic_analytics_menu ;;
       13|tools) tools_menu ;;
-      0|kembali|k|back|b) exit 0 ;;
+      0|back|b) exit 0 ;;
       *) invalid_choice ;;
     esac
   done

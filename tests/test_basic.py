@@ -7,11 +7,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bot-telegram" / "s
 
 
 def test_shared_constants_paths():
-    from constants import QUOTA_ROOT, ACCOUNT_INFO_ROOT, LICENSE_BIN, LICENSE_PORTAL_URL
+    from constants import QUOTA_ROOT, ACCOUNT_INFO_ROOT
     assert QUOTA_ROOT == Path("/opt/quota")
     assert ACCOUNT_INFO_ROOT == Path("/opt/account")
-    assert LICENSE_BIN == Path("/usr/local/bin/autoscript-license-check")
-    assert "https://" in LICENSE_PORTAL_URL
 
 
 def test_shared_constants_protocols():
@@ -44,37 +42,6 @@ def test_rate_limiter():
     _RATE_LIMIT_STORE.clear()
 
 
-def test_auth_license_block_message():
-    """Test license block message formatting logic directly."""
-    from constants import LICENSE_PORTAL_URL
-
-    # Replicate the logic from auth.py for testing without full dependency chain
-    def _license_block_message(raw_output: str) -> str:
-        last_line = str(raw_output or "").strip().splitlines()[-1].strip() if raw_output else ""
-        lowered = last_line.lower()
-        if "expired" in lowered:
-            title = "Lisensi VPS sudah habis."
-        elif "revoked" in lowered or "blocked" in lowered:
-            title = "Lisensi VPS diblokir."
-        else:
-            title = "Lisensi VPS tidak aktif."
-        if not last_line:
-            return f"{title}\nPerpanjang di: {LICENSE_PORTAL_URL}"
-        if LICENSE_PORTAL_URL in last_line or "renew at" in lowered or "contact " in lowered:
-            return f"{title}\n{last_line}"
-        return f"{title}\n{last_line}\nPerpanjang di: {LICENSE_PORTAL_URL}"
-
-    msg = _license_block_message("License expired for 1.2.3.4")
-    assert "habis" in msg
-    assert LICENSE_PORTAL_URL in msg
-
-    msg = _license_block_message("License revoked")
-    assert "diblokir" in msg
-
-    msg = _license_block_message("")
-    assert "tidak aktif" in msg
-    assert LICENSE_PORTAL_URL in msg
-
 
 if __name__ == "__main__":
     test_shared_constants_paths()
@@ -83,6 +50,4 @@ if __name__ == "__main__":
     print("✓ test_shared_constants_protocols")
     test_rate_limiter()
     print("✓ test_rate_limiter")
-    test_auth_license_block_message()
-    print("✓ test_auth_license_block_message")
     print("\nAll tests passed.")

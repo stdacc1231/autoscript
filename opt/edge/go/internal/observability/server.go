@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	edgeruntime "github.com/superdecrypt-dev/autoscript/opt/edge/go/internal/runtime"
+	edgeruntime "github.com/grvpn/grvpn/opt/edge/go/internal/runtime"
 )
 
 type Server struct {

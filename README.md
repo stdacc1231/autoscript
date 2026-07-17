@@ -1,4 +1,4 @@
-# Autoscript
+# GR VPN
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Linux-0f172a?style=for-the-badge&logo=linux&logoColor=white" alt="Linux">
@@ -19,7 +19,7 @@
 
 ## Fokus
 
-- `autoscript` = repo utama untuk stack VPS lengkap
+- `grvpn` = repo utama untuk stack VPS lengkap
 - `run.sh` = bootstrap host
 - `manage` = panel operasi harian
 - `Xray`, `SSH/WebSocket`, `BadVPN`, `WARP`
@@ -27,15 +27,15 @@
 
 ## Status Biaya
 
-Source code `autoscript` tersedia gratis untuk digunakan.
+Source code `grvpn` tersedia gratis untuk digunakan.
 
-Aktivasi lisensi IP VPS tetap menjadi bagian dari flow produk. Namun, repositori dan source code `autoscript` sendiri bukan software berbayar.
+Aktivasi lisensi IP VPS tetap menjadi bagian dari flow produk. Namun, repositori dan source code `grvpn` sendiri bukan software berbayar.
 
 ## Persiapan Sebelum Install
 
 Sebelum menjalankan installer, aktifkan lisensi IP VPS terlebih dahulu:
 
-- Website lisensi: `https://autoscript.license.dpdns.org`
+- Website lisensi: `https://grvpn.license.dpdns.org`
 - Langkah singkat:
   1. buka website lisensi
   2. input public IPv4 VPS
@@ -48,7 +48,7 @@ Jika lisensi belum aktif, installer akan berhenti pada tahap preflight `License 
 ## Quick Install
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/superdecrypt-dev/autoscript/main/run.sh)
+RUN_USE_LOCAL_SOURCE=1 bash run.sh
 ```
 
 ## Arsitektur Singkat
@@ -106,7 +106,7 @@ Internet / Cloudflare
 - `License Guard`
 - `Domain Guard`
 - `Traffic`, `QAC`, `Speed`, dan `Adblocker`
-- `Tools > Uninstall` untuk teardown total stack autoscript
+- `Tools > Uninstall` untuk teardown total stack grvpn
 
 ## Komponen Runtime
 
@@ -245,7 +245,7 @@ Untuk `VLESS XHTTP3`, portal juga dapat menyediakan file profile `xray.json` bil
 0) Back
 ```
 
-`Full Hard Uninstall` ditujukan untuk membersihkan stack autoscript secara keras, termasuk service, unit, akun managed, cert/domain lokal, secret bot, config backup, dan runtime state. Package sistem tetap dibiarkan terpasang.
+`Full Hard Uninstall` ditujukan untuk membersihkan stack grvpn secara keras, termasuk service, unit, akun managed, cert/domain lokal, secret bot, config backup, dan runtime state. Package sistem tetap dibiarkan terpasang.
 
 ## WARP
 
@@ -320,7 +320,7 @@ Catatan:
 
 - Untuk enrollment headless Linux, `Device enrollment permissions` dengan `Service Auth` adalah bagian penting.
 - `Device Profile` di atas dipakai sebagai pelengkap konfigurasi client, bukan pengganti service token.
-- Pada host, kredensial biasanya dipakai oleh file `mdm.xml` di `/var/lib/cloudflare-warp/mdm.xml` dan config Zero Trust di `/etc/autoscript/warp-zerotrust/config.env`.
+- Pada host, kredensial biasanya dipakai oleh file `mdm.xml` di `/var/lib/cloudflare-warp/mdm.xml` dan config Zero Trust di `/etc/grvpn/warp-zerotrust/config.env`.
 
 ## Backup and Restore
 
@@ -410,22 +410,3 @@ Detail lanjutan tersedia di:
 - hindari memakai path internal acak backend
 - restore bersifat live dan dapat menimpa runtime aktif
 - `Tools > Uninstall` bersifat destruktif dan ditujukan untuk teardown total stack
-
-## Lisensi
-
-Repo ini menggunakan lisensi `GPL-3.0-or-later`.
-
-- detail lengkap tersedia di file [`LICENSE`](/root/project/autoscript/LICENSE)
-- website lisensi VPS dan flow aktivasi produk tidak mengubah lisensi source code repo ini
-
-## Summary
-
-Jika Anda membutuhkan satu repositori yang dapat:
-
-- menginstal VPS dari nol
-- menyediakan layanan `Xray`, `SSH`, dan `WARP`
-- memberikan panel CLI yang kuat untuk operasi harian
-- menyediakan portal akun dan bot Telegram
-- tetap nyaman dipakai untuk maintenance, troubleshooting, dan recovery
-
-maka `autoscript` memang dibangun untuk kebutuhan tersebut, dengan tampilan yang lebih rapi dan pengalaman operasional yang tetap solid.

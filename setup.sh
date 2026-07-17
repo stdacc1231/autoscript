@@ -11,7 +11,7 @@ export PATH
 trap 'rc=$?; echo "[ERROR] line ${LINENO}: command failed (exit ${rc})" >&2; exit ${rc}' ERR
 
 # =========================
-# Setup-only autoscript:
+# Setup-only grvpn:
 # Xray + Nginx (nginx.org repo) + acme.sh
 # Default transport layout uses Edge Gateway on shared 80/443
 # Public paths fixed, internal ports & paths randomized
@@ -113,8 +113,6 @@ MANAGE_MODULES_SRC_DIR="${SCRIPT_DIR}/opt/manage"
 source_setup_module "opt/setup/core/logging.sh"
 # shellcheck source=opt/setup/core/helpers.sh
 source_setup_module "opt/setup/core/helpers.sh"
-# shellcheck source=opt/setup/core/license.sh
-source_setup_module "opt/setup/core/license.sh"
 # shellcheck source=opt/setup/install/bootstrap.sh
 source_setup_module "opt/setup/install/bootstrap.sh"
 # shellcheck source=opt/setup/install/domain.sh
@@ -137,8 +135,6 @@ source_setup_module "opt/setup/install/xray.sh"
 source_setup_module "opt/setup/install/management.sh"
 # shellcheck source=opt/setup/install/account_portal.sh
 source_setup_module "opt/setup/install/account_portal.sh"
-# shellcheck source=opt/setup/install/license.sh
-source_setup_module "opt/setup/install/license.sh"
 # shellcheck source=opt/setup/install/sshws.sh
 source_setup_module "opt/setup/install/sshws.sh"
 # shellcheck source=opt/setup/install/adblock.sh
@@ -208,7 +204,6 @@ setup_post_domain_main() {
   setup_run_step "Install SSH Adblock" install_ssh_dns_adblock_foundation
   setup_run_step "Install BadVPN UDPGW" install_badvpn_udpgw_stack
   setup_run_step "Install management scripts" install_management_scripts
-  setup_run_step "Install license guard" install_autoscript_license_runtime
   setup_run_step "Refresh ACCOUNT INFO" refresh_account_info_runtime
   setup_run_step "Install portal info akun (FastAPI + React)" install_account_portal
   setup_run_step "Sinkron runtime setup" sync_setup_runtime_layout
@@ -224,7 +219,7 @@ setup_post_domain_main() {
 
 setup_run_post_domain_with_spinner() {
   local setup_log_dir setup_log_file setup_status_file setup_pid rc
-  setup_log_dir="/var/log/autoscript"
+  setup_log_dir="/var/log/grvpn"
   mkdir -p "${setup_log_dir}"
   chmod 755 "${setup_log_dir}" 2>/dev/null || true
   setup_log_file="${setup_log_dir}/setup-$(date +%Y%m%d-%H%M%S).log"
@@ -281,7 +276,6 @@ main() {
   ensure_stdin_available
   validate_sshws_ports_config
   check_os
-  autoscript_license_setup_preflight
   install_base_deps
   domain_menu_v2
   setup_run_post_domain_with_spinner

@@ -43,8 +43,6 @@ required_patterns=(
   'local base="5\) Xray Network"'
   'local base="13\) Tools > WARP Tier"'
   'base="5\) Xray Network > WARP Controls > WARP Tier"'
-  '"3\|License Guard"'
-  'run_action "License Guard" autoscript_license_status_menu'
 )
 
 for pattern in "${required_patterns[@]}"; do

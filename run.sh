@@ -8,7 +8,7 @@ export PATH
 
 # ============================================================
 # run.sh — Installer otomatis Xray VPN Server
-# Repo: https://github.com/superdecrypt-dev/autoscript
+# GR VPN self-contained installer
 # ============================================================
 
 # -------------------------
@@ -16,25 +16,19 @@ export PATH
 # -------------------------
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 RUN_USE_LOCAL_SOURCE="${RUN_USE_LOCAL_SOURCE:-0}"
-REPO_URL="${REPO_URL:-https://github.com/superdecrypt-dev/autoscript.git}"
+REPO_URL="${REPO_URL:-}"
 REPO_DEFAULT_BRANCH="${REPO_DEFAULT_BRANCH:-main}"
 REPO_REF="${REPO_REF:-}"
-REPO_DIR="${REPO_DIR:-/opt/autoscript}"
+REPO_DIR="${REPO_DIR:-/opt/grvpn}"
 if [[ "${RUN_USE_LOCAL_SOURCE}" == "1" ]]; then
   REPO_DIR="${SCRIPT_DIR}"
 fi
-RUN_STATE_DIR="${RUN_STATE_DIR:-/var/lib/autoscript-run}"
+RUN_STATE_DIR="${RUN_STATE_DIR:-/var/lib/grvpn-run}"
 RUN_REPO_REF_FILE="${RUN_REPO_REF_FILE:-${RUN_STATE_DIR}/repo-ref}"
-AUTOSCRIPT_LICENSE_STATE_DIR="${AUTOSCRIPT_LICENSE_STATE_DIR:-/var/lib/autoscript-license}"
-AUTOSCRIPT_LICENSE_STATE_FILE="${AUTOSCRIPT_LICENSE_STATE_FILE:-${AUTOSCRIPT_LICENSE_STATE_DIR}/state.json}"
-AUTOSCRIPT_LICENSE_CACHE_FILE="${AUTOSCRIPT_LICENSE_CACHE_FILE:-${AUTOSCRIPT_LICENSE_STATE_DIR}/cache.json}"
-AUTOSCRIPT_LICENSE_TRUSTED_DEFAULT_API_URL="https://autoscript-license.minidecrypt.workers.dev/api/v1/license/check"
-AUTOSCRIPT_LICENSE_DEFAULT_API_URL="${AUTOSCRIPT_LICENSE_TRUSTED_DEFAULT_API_URL}"
-AUTOSCRIPT_LICENSE_API_URL="${AUTOSCRIPT_LICENSE_TRUSTED_DEFAULT_API_URL}"
 MANAGE_BIN="/usr/local/bin/manage"
 MANAGE_MODULES_SRC_DIR="${REPO_DIR}/opt/manage"
 MANAGE_MODULES_DST_DIR="/opt/manage"
-MANAGE_FALLBACK_MODULES_DST_DIR="/usr/local/lib/autoscript-manage/opt/manage"
+MANAGE_FALLBACK_MODULES_DST_DIR="/usr/local/lib/grvpn-manage/opt/manage"
 TELEGRAM_INSTALLER_BIN="/usr/local/bin/install-telegram-bot"
 TELEGRAM_BOT_HOME="/opt/bot-telegram"
 TELEGRAM_BOT_SRC_DIR="${REPO_DIR}/bot-telegram"
@@ -44,24 +38,18 @@ RUN_FALLBACK_REQUIRED_FILES=(
   "install-telegram-bot.sh"
   "opt/setup/core/logging.sh"
   "opt/setup/core/helpers.sh"
-  "opt/setup/core/license.sh"
   "opt/setup/install/bootstrap.sh"
   "opt/setup/install/domain.sh"
   "opt/setup/install/nginx.sh"
   "opt/setup/install/network.sh"
   "opt/setup/install/xray.sh"
   "opt/setup/install/management.sh"
-  "opt/setup/install/license.sh"
   "opt/setup/install/sshws.sh"
   "opt/setup/bin/ssh-expired-cleaner.py"
   "opt/setup/bin/backup-manage.py"
   "opt/setup/templates/systemd/ssh-expired-cleaner.service"
   "opt/setup/templates/systemd/ssh-expired-cleaner.timer"
   "opt/setup/templates/config/backup-cloud.env"
-  "opt/setup/bin/autoscript-license-check"
-  "opt/setup/templates/config/autoscript-license.env"
-  "opt/setup/templates/systemd/autoscript-license-enforcer.service"
-  "opt/setup/templates/systemd/autoscript-license-enforcer.timer"
   "opt/setup/install/edge.sh"
   "opt/setup/install/badvpn.sh"
   "opt/setup/bin/badvpn-udpgw-launcher.sh"
@@ -73,7 +61,6 @@ RUN_FALLBACK_REQUIRED_FILES=(
   "opt/setup/templates/systemd/badvpn-udpgw.service"
   "opt/manage/features/network.sh"
   "opt/manage/features/analytics.sh"
-  "opt/manage/core/license.sh"
   "opt/manage/features/users/ssh_users.sh"
   "opt/manage/features/users/ssh_qac.sh"
   "opt/manage/features/network/ssh_network.sh"
@@ -175,35 +162,6 @@ run_step_with_spinner() {
 ensure_run_state_dir() {
   mkdir -p "${RUN_STATE_DIR}"
   chmod 700 "${RUN_STATE_DIR}" 2>/dev/null || true
-}
-
-license_guard_enabled() {
-  local api_url="${AUTOSCRIPT_LICENSE_TRUSTED_DEFAULT_API_URL:-}"
-  [[ -n "${api_url}" ]]
-}
-
-run_license_repo_bin_path() {
-  printf '%s\n' "${REPO_DIR}/opt/setup/bin/autoscript-license-check"
-}
-
-run_license_preflight() {
-  if ! license_guard_enabled; then
-    subtle "License guard: nonaktif (URL lisensi tidak tersedia)"
-    return 0
-  fi
-
-  local license_bin=""
-  license_bin="$(run_license_repo_bin_path)"
-  [[ -f "${license_bin}" ]] || die "Binary source autoscript-license-check tidak ditemukan: ${license_bin}"
-
-  ensure_run_state_dir
-  install -d -m 0755 "${AUTOSCRIPT_LICENSE_STATE_DIR}"
-  AUTOSCRIPT_LICENSE_DEFAULT_API_URL="${AUTOSCRIPT_LICENSE_TRUSTED_DEFAULT_API_URL}" \
-  AUTOSCRIPT_LICENSE_API_URL="${AUTOSCRIPT_LICENSE_TRUSTED_DEFAULT_API_URL}" \
-  AUTOSCRIPT_LICENSE_CACHE_TTL_SEC="${AUTOSCRIPT_LICENSE_CACHE_TTL_SEC:-3600}" \
-  AUTOSCRIPT_LICENSE_STATE_FILE="${AUTOSCRIPT_LICENSE_STATE_FILE}" \
-  AUTOSCRIPT_LICENSE_CACHE_FILE="${AUTOSCRIPT_LICENSE_CACHE_FILE}" \
-  python3 "${license_bin}" check --stage run --allow-disabled=false
 }
 
 load_effective_repo_ref() {
@@ -638,7 +596,7 @@ run_setup() {
 main() {
   echo
   echo -e "${BOLD}============================================================${NC}"
-  echo -e "${BOLD}   Autoscript Installer${NC}"
+  echo -e "${BOLD}   GR VPN Installer${NC}"
   echo -e "${BOLD}============================================================${NC}"
   echo
 
@@ -646,7 +604,6 @@ main() {
   check_os
   run_step_with_spinner "Memeriksa dependency" check_deps
   run_step_with_spinner "Menyiapkan source repo" clone_repo
-  run_step_with_spinner "Validasi lisensi IP VPS" run_license_preflight
   run_setup
   run_step_with_spinner "Memasang panel manage" install_manage
   run_step_with_spinner "Menyiapkan source Telegram" seed_telegram_bot_home
@@ -654,7 +611,7 @@ main() {
 
   echo
   echo -e "${BOLD}============================================================${NC}"
-  ok "Install selesai."
+  ok "Installation complete."
   echo -e "  Buka panel: ${BOLD}manage${NC}"
   echo -e "${BOLD}============================================================${NC}"
   echo

@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/superdecrypt-dev/autoscript/opt/edge/go/internal/runtime"
+	"github.com/grvpn/grvpn/opt/edge/go/internal/runtime"
 )
 
 var ErrRejected = errors.New("connection rejected by abuse guard")

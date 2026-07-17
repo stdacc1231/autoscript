@@ -3,9 +3,6 @@
 main() {
   need_root
   local action="${1:-}"
-  if ! manage_license_guard_preflight "${action}"; then
-    return 1
-  fi
   init_runtime_dirs
   ensure_account_quota_dirs
 

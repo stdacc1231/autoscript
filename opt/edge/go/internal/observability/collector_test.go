@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/superdecrypt-dev/autoscript/opt/edge/go/internal/runtime"
+	"github.com/grvpn/grvpn/opt/edge/go/internal/runtime"
 )
 
 func TestObserveRouteDecisionCapturesRouteSourceAndMatchedRoute(t *testing.T) {
